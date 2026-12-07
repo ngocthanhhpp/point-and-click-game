@@ -3,26 +3,38 @@
 // the game's own render of it.
 import { SCENES } from './engine/stage.js';
 import { placePlayer } from './engine/walker.js';
+import { topics } from './story/ottilieTalk.js';
+import { ottilieMemories } from './story/memory.js';
 
 const POSES = {
-  // On the quay: the Captain has just traded the key for a herring, Pell has pocketed a second one,
-  // and Ottilie, who saw everything, has something to say. The lantern view rings every hotspot.
+  // On the quay, back from the tower with Amos's logbook read: Ottilie greets Pell with what she
+  // saw happen, her memories of the evening beside Pell's questions. The lantern rings every hotspot.
   cover(state) {
-    Object.assign(state.flags, { askedBeacon: true, askedGull: true, herringOk: true, gullFed: true, gullFedAt: 11.9 });
-    state.counts.herringTaken = 2;
-    state.counts.ottilieChats = 1;
-    state.inventory = ['brassKey', 'herring'];
-    state.selectedItem = 'brassKey';
+    Object.assign(state.flags, { askedBeacon: true, askedGull: true, herringOk: true, gullFed: true, gullFedAt: -10, doorUnlocked: true, visitedLamp: true, readLog: true, tookCan: true, mentionedGull: true });
+    Object.assign(state.counts, { herringTaken: 2, bell: 2, ottilieChats: 1 });
+    state.visited = { quay: true, lampRoom: true };
+    state.inventory = ['herring', 'oilCan'];
+    state.selectedItem = 'herring';
     state.showHints = true;
-    placeAt(state, 'quay', { x: 694, y: 556, facing: -1 });
-    state.dialogue = line('ottilie', "Fed Grabbit, did you? He dropped the key and you caught it like a cricketer. Amos would've laughed.");
-    state.mouse = { x: 452, y: 236 };
+    placeAt(state, 'quay', { x: 800, y: 566, facing: -1 });
+    state.dialogue = {
+      who: 'ottilie',
+      text: "Been up the tower, then. Still smells of Amos and his awful tobacco, I'd wager.",
+      shown: 999,
+      choices: topics(state),
+      hovered: 0,
+      memory: "you climbed Amos's tower",
+      memories: ottilieMemories(state),
+      resolve: () => {},
+    };
+    state.mouse = { x: 640, y: 174 };
   },
   // At the top of the tower: wick fitted, oil in hand, about to strike Amos's tinderbox.
   lamp(state) {
     Object.assign(state.flags, { doorUnlocked: true, visitedLamp: true, tookCan: true, readLog: true, gotTwine: true, wickFitted: true, catFed: true });
     state.inventory = ['oilCanFull', 'tinderbox', 'herring'];
     state.selectedItem = 'tinderbox';
+    state.visited = { quay: true, lampRoom: true, netShed: true };
     placeAt(state, 'lampRoom', { x: 430, y: 548, facing: 1 });
     state.mouse = { x: 652, y: 262 };
   },
@@ -30,6 +42,7 @@ const POSES = {
   shed(state) {
     Object.assign(state.flags, { doorUnlocked: true, visitedLamp: true, tookCan: true, gullFed: true });
     state.inventory = ['oilCan', 'herring'];
+    state.visited = { quay: true, lampRoom: true, netShed: true };
     placeAt(state, 'netShed', { x: 880, y: 566, facing: 1 });
     state.dialogue = line('cat', 'Mrrrrr... (She opens one eye. It says no.)');
     state.mouse = { x: 1040, y: 352 };
@@ -40,6 +53,7 @@ const POSES = {
     Object.assign(state.counts, { herringTaken: 2, bell: 1, ottilieChats: 3 });
     placeAt(state, 'quay', { x: 1000, y: 520, facing: -1 });
     state.screen = 'ending';
+    state.visited = { quay: true, lampRoom: true, netShed: true };
     state.endingTime = state.time - 6;
     state.mouse = { x: 1190, y: 560 };
   },

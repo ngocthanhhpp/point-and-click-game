@@ -5,7 +5,13 @@ import { drawPell } from '../actors/pell.js';
 import { drawOttiliePortrait } from '../actors/ottilie.js';
 import { drawCat, drawGull } from '../actors/critters.js';
 
-export const BOX = { x: 120, y: 14, w: 860, h: 128 };
+export const BOX = { x: 110, y: 50, w: 880, h: 128 };
+
+const TEXT_X = BOX.x + 150;
+const LINE_H = 27;
+const CHOICE_H = 31;
+/** Width of the speech column; the memory panel takes the right of the box when it shows. */
+const MEMORY_W = 250;
 
 const SPEAKERS = {
   pell: { name: 'Pell Wickery', colour: '#f3c96b' },
@@ -16,15 +22,51 @@ const SPEAKERS = {
   narrator: { name: '', colour: '#ffffff' },
 };
 
+let measurer = null;
+function measureCtx() {
+  if (!measurer) measurer = document.createElement('canvas').getContext('2d');
+  return measurer;
+}
+
+function textWidth(dialogue) {
+  return BOX.w - 180 - (dialogue.memories?.length ? MEMORY_W : 0);
+}
+
+/** The line broken to fit the speech column. */
+function wrapLines(ctx, text, maxWidth) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function promptLines(dialogue) {
+  const m = measureCtx();
+  m.font = '21px Georgia, "Times New Roman", serif';
+  return wrapLines(m, dialogue.text, textWidth(dialogue));
+}
+
 /** The rows the choice list takes, for hit-testing clicks. */
 export function choiceRows(dialogue) {
   if (!dialogue?.choices) return [];
-  return dialogue.choices.map((c, i) => ({ index: i, x: BOX.x + 150, y: BOX.y + 54 + i * 30, w: BOX.w - 170, h: 28 }));
+  const top = BOX.y + 44 + promptLines(dialogue).length * LINE_H + 8;
+  return dialogue.choices.map((c, i) => ({ index: i, x: TEXT_X, y: top + i * CHOICE_H, w: textWidth(dialogue), h: CHOICE_H - 3 }));
 }
 
 /** How tall the box is with this dialogue in it. */
 function boxHeight(dialogue) {
-  return dialogue.choices ? 66 + dialogue.choices.length * 30 : BOX.h;
+  if (!dialogue.choices) return BOX.h;
+  const rows = choiceRows(dialogue);
+  const last = rows[rows.length - 1];
+  const memH = dialogue.memories?.length ? 100 + dialogue.memories.length * 22 : 0;
+  return Math.max(last.y + last.h + 14 - BOX.y, memH, BOX.h);
 }
 
 export function drawDialogueBox(ctx, dialogue, time) {
@@ -39,7 +81,7 @@ export function drawDialogueBox(ctx, dialogue, time) {
   roundRect(ctx, BOX.x, BOX.y, BOX.w, h, 14);
   ctx.fillStyle = isLog
     ? linear(ctx, 0, BOX.y, 0, BOX.y + h, [[0, 'rgba(240,226,190,0.97)'], [1, 'rgba(214,192,146,0.97)']])
-    : linear(ctx, 0, BOX.y, 0, BOX.y + h, [[0, 'rgba(34,26,46,0.93)'], [1, 'rgba(20,16,30,0.93)']]);
+    : linear(ctx, 0, BOX.y, 0, BOX.y + h, [[0, 'rgba(34,26,46,0.94)'], [1, 'rgba(20,16,30,0.94)']]);
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.strokeStyle = isLog ? '#8a6a3a' : 'rgba(232,190,110,0.8)';
@@ -56,43 +98,76 @@ export function drawDialogueBox(ctx, dialogue, time) {
   ctx.arc(px, py, 50, 0, Math.PI * 2);
   ctx.stroke();
 
-  const tx = BOX.x + 150;
   ctx.textBaseline = 'alphabetic';
   if (who.name) {
     ctx.font = 'bold 19px Georgia, "Times New Roman", serif';
     ctx.fillStyle = isLog ? '#6a4a1e' : who.colour;
-    ctx.fillText(who.name, tx, BOX.y + 32);
+    ctx.fillText(who.name, TEXT_X, BOX.y + 32);
   }
-  const shown = dialogue.text.slice(0, Math.floor(dialogue.shown));
+  // A memory badge: this line is what it is because of something Pell did.
+  if (dialogue.memory) {
+    ctx.font = 'bold 13px Georgia, serif';
+    const label = `REMEMBERS • ${dialogue.memory}`;
+    const w = ctx.measureText(label).width + 22;
+    const bx = BOX.x + BOX.w - w - 16;
+    roundRect(ctx, bx, BOX.y + 14, w, 24, 12);
+    ctx.fillStyle = 'rgba(231,161,201,0.22)';
+    ctx.fill();
+    ctx.strokeStyle = '#e7a1c9';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#f7d2e6';
+    ctx.fillText(label, bx + 11, BOX.y + 31);
+  }
+
   ctx.font = (isLog ? 'italic ' : '') + '21px Georgia, "Times New Roman", serif';
   ctx.fillStyle = isLog ? '#3a2a14' : '#fbf3e4';
+  const shown = dialogue.text.slice(0, Math.floor(dialogue.shown));
+  const lines = wrapLines(ctx, shown, textWidth(dialogue));
+  lines.forEach((line, i) => ctx.fillText(line, TEXT_X, BOX.y + 62 + i * LINE_H));
+
   if (dialogue.choices) {
-    ctx.fillStyle = 'rgba(251,243,228,0.7)';
-    ctx.font = 'italic 18px Georgia, serif';
-    ctx.fillText(dialogue.text, tx + 160, BOX.y + 32);
     for (const row of choiceRows(dialogue)) {
       const hovered = dialogue.hovered === row.index;
-      if (hovered) {
-        roundRect(ctx, row.x - 8, row.y - 2, row.w, row.h, 6);
-        ctx.fillStyle = 'rgba(243,201,107,0.22)';
-        ctx.fill();
-      }
-      ctx.font = '20px Georgia, serif';
-      ctx.fillStyle = hovered ? '#ffe3a0' : '#e8dcc6';
-      ctx.fillText(`${row.index + 1}.  ${dialogue.choices[row.index].text}`, row.x, row.y + 20);
-    }
-  } else {
-    wrapText(ctx, shown, tx, BOX.y + 62, BOX.w - 180, 27);
-    if (dialogue.shown >= dialogue.text.length) {
-      const bob = Math.sin(time * 5) * 3;
-      ctx.fillStyle = isLog ? '#6a4a1e' : '#f3c96b';
-      ctx.beginPath();
-      ctx.moveTo(BOX.x + BOX.w - 30, BOX.y + h - 22 + bob);
-      ctx.lineTo(BOX.x + BOX.w - 18, BOX.y + h - 22 + bob);
-      ctx.lineTo(BOX.x + BOX.w - 24, BOX.y + h - 14 + bob);
+      roundRect(ctx, row.x - 8, row.y, row.w, row.h, 6);
+      ctx.fillStyle = hovered ? 'rgba(243,201,107,0.24)' : 'rgba(255,255,255,0.05)';
       ctx.fill();
+      ctx.font = '19px Georgia, serif';
+      ctx.fillStyle = hovered ? '#ffe3a0' : '#efe3cc';
+      const choice = dialogue.choices[row.index];
+      ctx.fillText(`${row.index + 1}.  ${choice.text}`, row.x, row.y + 20);
+      if (choice.fromMemory) {
+        ctx.fillStyle = '#e7a1c9';
+        ctx.font = 'bold 15px Georgia, serif';
+        ctx.fillText('★', row.x + row.w - 26, row.y + 20);
+      }
     }
+    if (dialogue.memories?.length) drawMemoryPanel(ctx, dialogue.memories, BOX.x + BOX.w - MEMORY_W - 6, BOX.y + 46, h - 58);
+  } else if (dialogue.shown >= dialogue.text.length) {
+    const bob = Math.sin(time * 5) * 3;
+    ctx.fillStyle = isLog ? '#6a4a1e' : '#f3c96b';
+    ctx.beginPath();
+    ctx.moveTo(BOX.x + BOX.w - 30, BOX.y + h - 22 + bob);
+    ctx.lineTo(BOX.x + BOX.w - 18, BOX.y + h - 22 + bob);
+    ctx.lineTo(BOX.x + BOX.w - 24, BOX.y + h - 14 + bob);
+    ctx.fill();
   }
+}
+
+/** The list of what Ottilie remembers, beside her questions. */
+function drawMemoryPanel(ctx, memories, x, y, h) {
+  roundRect(ctx, x, y, MEMORY_W - 10, h, 10);
+  ctx.fillStyle = 'rgba(231,161,201,0.1)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(231,161,201,0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.font = 'bold 15px Georgia, serif';
+  ctx.fillStyle = '#f0b8d8';
+  ctx.fillText('Ottilie remembers…', x + 12, y + 24);
+  ctx.font = 'italic 15px Georgia, serif';
+  ctx.fillStyle = '#f5e6ef';
+  memories.forEach((m, i) => ctx.fillText(`• ${m}`, x + 12, y + 48 + i * 22));
 }
 
 function drawPortrait(ctx, who, x, y, r, time, talking) {
@@ -120,20 +195,4 @@ function drawPortrait(ctx, who, x, y, r, time, talking) {
     }
   }
   ctx.restore();
-}
-
-/** Draw text wrapped to a width. */
-export function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-  const words = text.split(' ');
-  let line = '';
-  let row = 0;
-  for (const word of words) {
-    const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line, x, y + row * lineHeight);
-      line = word;
-      row++;
-    } else line = test;
-  }
-  if (line) ctx.fillText(line, x, y + row * lineHeight);
 }

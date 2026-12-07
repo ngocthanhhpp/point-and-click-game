@@ -10,7 +10,8 @@ It runs offline in desktop Chrome from the static files in `game/`: no build ste
 
 - Left-click walks, uses and talks; right-click looks; click an item in the strip, then where to use it.
 - Tab (or the Lantern button) rings every hotspot; 1-7 pick items; Space advances dialogue; M mutes.
-- Three painted scenes (the quay, the lamp room, the net shed), six inventory items, a branching conversation, and an ending.
+- Three painted scenes (the quay, the lamp room, the net shed), six inventory items, nine puzzles, a branching conversation, and an ending.
+- A goal bar tracks what the great lamp still needs; Ottilie keeps a running list of what she has seen Pell do, and her lines and questions change with it.
 
 ## Run it
 

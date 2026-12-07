@@ -7,6 +7,7 @@ import { advanceDialogue, choose, pickChoice, say, updateDirector, wait, walkTo 
 import { clampToFloor, placePlayer, updateWalker } from './engine/walker.js';
 import { lookAt, lookAtItem, useItemOn, useSpot } from './story/interactions.js';
 import { BOX, choiceRows, drawDialogueBox } from './ui/dialogueBox.js';
+import { drawObjectiveBar } from './ui/objectiveBar.js';
 import { HINT_BUTTON, drawInventoryStrip, slotRects } from './ui/inventoryStrip.js';
 import { actionLabel, drawActionLabel, drawGlints, drawHintRings } from './ui/hotspotMarkers.js';
 import { drawCursor } from './ui/cursor.js';
@@ -25,8 +26,8 @@ let state = createGameState();
 function storyApi() {
   return {
     state,
-    say: (who, text) => say(state, who, text),
-    choose: (who, prompt, choices) => choose(state, who, prompt, choices),
+    say: (who, text, extra) => say(state, who, text, extra),
+    choose: (who, prompt, choices, extra) => choose(state, who, prompt, choices, extra),
     wait: (s) => wait(state, s),
     sfx: playSfx,
     give: (id) => giveItem(state, id),
@@ -39,6 +40,7 @@ function storyApi() {
 
 function changeScene(sceneId, entry) {
   state.sceneId = sceneId;
+  state.visited = { ...state.visited, [sceneId]: true };
   placePlayer(state, SCENES[sceneId].entries[entry]);
   state.fadeAt = state.time;
 }
@@ -219,6 +221,7 @@ export function renderFrame() {
     if (state.showHints) drawHintRings(ctx, spots, state.time);
     else if (!state.dialogue) drawGlints(ctx, spots, state.time);
   }
+  drawObjectiveBar(ctx, state);
   if (hover.label) drawActionLabel(ctx, hover.label, state.selectedItem ? null : 'left-click to act • right-click to look');
   drawDialogueBox(ctx, state.dialogue, state.time);
   drawInventoryStrip(ctx, state, scene.title, state.time);

@@ -1,6 +1,7 @@
 // Talking to Ottilie Brack. She remembers: the herring Pell pinched, the bell Pell rang, the gull Pell
 // fed, and whether Pell has read what her late brother Amos wrote about her.
 import { hasItem } from '../world/state.js';
+import { ottilieMemories } from './memory.js';
 
 /** The greeting depends on what Pell has done since they last spoke. */
 function greeting(state) {
@@ -8,36 +9,36 @@ function greeting(state) {
   const c = state.counts;
   if (f.herringStolen && !f.mentionedTheft) {
     f.mentionedTheft = true;
-    return "Before you say a word: I saw that herring go into your coat. Ask next time, you magpie.";
+    return { text: "Before you say a word: I saw that herring go into your coat. Ask next time, you magpie.", memory: 'you pinched a herring' };
   }
   if (c.bell >= 3 && !f.mentionedBell) {
     f.mentionedBell = true;
-    return 'Ring that bell once more and I will hang YOU from the crossbeam, lamplighter.';
+    return { text: 'Ring that bell once more and I will hang YOU from the crossbeam, lamplighter.', memory: `you rang her bell ${c.bell} times` };
   }
   if (f.gullFed && !f.mentionedGull) {
     f.mentionedGull = true;
-    return "Fed Grabbit, did you? He dropped the key and you caught it like a cricketer. Amos would've laughed.";
+    return { text: "Fed Grabbit, did you? He dropped the key and you caught it like a cricketer. Amos would've laughed.", memory: 'you fed Captain Grabbit' };
   }
   if (f.catFed && !f.mentionedCat) {
     f.mentionedCat = true;
-    return 'Biscuit is asleep on the floor with a belly full of ferry herring. I said NOT the cat. ...She looks happy, mind.';
+    return { text: 'Biscuit is asleep on the floor with a belly full of ferry herring. I said NOT the cat. ...She looks happy, mind.', memory: 'you fed Biscuit' };
   }
   if (f.visitedLamp && !f.mentionedTower) {
     f.mentionedTower = true;
-    return "Been up the tower, then. Still smells of Amos and his awful tobacco, I'd wager.";
+    return { text: "Been up the tower, then. Still smells of Amos and his awful tobacco, I'd wager.", memory: "you climbed Amos's tower" };
   }
-  if (c.ottilieChats === 0) return 'Evening, little lamplighter. Come to stare at the dark tower like the rest of the quay?';
-  return "Still here? The ferry's not getting any further away, you know.";
+  if (c.ottilieChats === 0) return { text: 'Evening, little lamplighter. Come to stare at the dark tower like the rest of the quay?', memory: null };
+  return { text: "Still here? The ferry's not getting any further away, you know.", memory: null };
 }
 
 /** Which questions Pell can ask right now. */
-function topics(state) {
+export function topics(state) {
   const f = state.flags;
   const list = [];
   if (!f.askedBeacon) list.push({ id: 'beacon', text: 'Why is the beacon dark tonight?' });
   if (f.askedBeacon && !f.askedGull) list.push({ id: 'gull', text: 'A gull stole the lighthouse key?' });
   if (f.askedGull && !f.herringOk && !f.gullFed) list.push({ id: 'herring', text: 'Could I have a herring from the crate?' });
-  if (f.readLog && !f.gotTwine) list.push({ id: 'amos', text: 'Amos wrote about you in his logbook.' });
+  if (f.readLog && !f.gotTwine) list.push({ id: 'amos', text: 'Amos wrote about you in his logbook.', fromMemory: true });
   if (f.tookCan && !f.askedOil && !hasItem(state, 'oilCanFull') && !f.lampOiled) list.push({ id: 'oil', text: 'Where would I find lamp oil?' });
   if (f.lampOiled && f.wickFitted && !f.lampLit) list.push({ id: 'ready', text: "The lamp's ready. Will you come and watch?" });
   list.push({ id: 'bye', text: 'I had better get on.' });
@@ -47,10 +48,15 @@ function topics(state) {
 /** One whole conversation: a greeting, then questions until Pell leaves. */
 export async function talkToOttilie(api) {
   const { state } = api;
-  await api.say('ottilie', greeting(state));
+  const hello = greeting(state);
   state.counts.ottilieChats++;
+  let prompt = hello.text;
+  let memory = hello.memory;
   for (;;) {
-    const pick = await api.choose('pell', 'Ask Ottilie...', topics(state));
+    // Her line stays up with Pell's questions under it, beside what she remembers of the evening.
+    const pick = await api.choose('ottilie', prompt, topics(state), { memory, memories: ottilieMemories(state) });
+    prompt = 'Anything else, lamplighter?';
+    memory = null;
     if (pick === 'bye') {
       await api.say('pell', 'I had better get on.');
       await api.say('ottilie', state.flags.gotTwine ? 'Go on, then. Strike it for both of us.' : 'Mind the fog. It eats lamplighters.');

@@ -4,6 +4,7 @@ export function createGameState() {
   return {
     screen: 'title', // title | play | ending
     sceneId: 'quay',
+    visited: { quay: true },
     player: { x: 640, y: 560, targetX: 640, targetY: 560, facing: 1, walkTime: 0, moving: false, onArrive: null },
     inventory: [],
     selectedItem: null,

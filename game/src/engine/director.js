@@ -3,16 +3,16 @@
 import { TYPE_SPEED } from '../world/config.js';
 
 /** Show a line in the dialogue box; resolves when the player dismisses it. */
-export function say(state, who, text) {
+export function say(state, who, text, extra = {}) {
   return new Promise((resolve) => {
-    state.dialogue = { who, text, shown: 0, choices: null, resolve };
+    state.dialogue = { who, text, shown: 0, choices: null, resolve, ...extra };
   });
 }
 
 /** Offer the player choices [{id, text}]; resolves with the chosen id. */
-export function choose(state, who, prompt, choices) {
+export function choose(state, who, prompt, choices, extra = {}) {
   return new Promise((resolve) => {
-    state.dialogue = { who, text: prompt, shown: prompt.length, choices, hovered: -1, resolve };
+    state.dialogue = { who, text: prompt, shown: prompt.length, choices, hovered: -1, resolve, ...extra };
   });
 }
 

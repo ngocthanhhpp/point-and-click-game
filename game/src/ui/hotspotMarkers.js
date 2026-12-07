@@ -68,14 +68,14 @@ export function drawActionLabel(ctx, text, hint) {
 }
 
 function tag(ctx, text, x, y) {
-  ctx.font = 'bold 15px Georgia, serif';
-  const w = ctx.measureText(text).width + 18;
-  roundRect(ctx, x - w / 2, y - 14, w, 24, 12);
+  ctx.font = 'bold 17px Georgia, serif';
+  const w = ctx.measureText(text).width + 20;
+  roundRect(ctx, x - w / 2, y - 15, w, 27, 13);
   ctx.fillStyle = 'rgba(24,16,30,0.85)';
   ctx.fill();
   ctx.fillStyle = '#ffd98a';
   ctx.textAlign = 'center';
-  ctx.fillText(text, x, y + 3);
+  ctx.fillText(text, x, y + 5);
   ctx.textAlign = 'left';
 }
 

@@ -3,6 +3,7 @@
 import { glow, linear, roundRect } from '../paint/brush.js';
 import { ITEMS } from '../world/items.js';
 import { STRIP_H, STRIP_Y, VIEW_W } from '../world/config.js';
+import { ottilieMemories, placesVisited, puzzleProgress } from '../story/memory.js';
 
 const SLOT = { x0: 300, w: 96, h: 80, gap: 12, count: 7 };
 
@@ -31,16 +32,16 @@ export function drawInventoryStrip(ctx, state, sceneTitle, time) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Scene name and the little lamp of progress.
-  ctx.font = 'italic 15px Georgia, serif';
-  ctx.fillStyle = 'rgba(233,215,168,0.7)';
-  ctx.fillText('Saltmoss Quay, a foggy Thursday', 26, STRIP_Y + 38);
+  // Scene name, then how far the night has come and how much Ottilie remembers.
   ctx.font = 'bold 23px Georgia, serif';
   ctx.fillStyle = '#f3dfae';
-  ctx.fillText(sceneTitle, 26, STRIP_Y + 68);
-  ctx.font = '14px Georgia, serif';
-  ctx.fillStyle = 'rgba(233,215,168,0.55)';
-  ctx.fillText('Carrying ' + state.inventory.length + (state.inventory.length === 1 ? ' thing' : ' things'), 26, STRIP_Y + 90);
+  ctx.fillText(sceneTitle, 22, STRIP_Y + 36);
+  const solved = puzzleProgress(state).filter((p) => p.done).length;
+  ctx.font = '15px Georgia, serif';
+  ctx.fillStyle = 'rgba(240,225,190,0.85)';
+  ctx.fillText(`Puzzles ${solved}/9  \u2022  Places ${placesVisited(state)}/3`, 22, STRIP_Y + 62);
+  ctx.fillStyle = '#e7a1c9';
+  ctx.fillText(`Ottilie remembers ${ottilieMemories(state).length} things`, 22, STRIP_Y + 86);
 
   for (const slot of slotRects()) {
     const id = state.inventory[slot.index];
